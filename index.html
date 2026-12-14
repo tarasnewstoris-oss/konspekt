@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Конспект — поиск</title>
+<meta name="claude:search" content="Офлайн-поиск по учебному конспекту: пользователь пишет вопрос и получает структурированный ответ из своих материалов. Минималистичный экран с одной строкой поиска, карточками ответов и подсветкой найденных слов. Похоже на личную базу знаний или шпаргалку с поиском.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Конспект">
+<meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--lime:#e6f5c8;--acc:#ff6f59;color-scheme:light;--bg:#eef3ec;--card:#fff;--sub:#f3f8ef;--ink:#0c1d18;--mute:#687a73;--line:#e3ebe4;--g:#00463c;--mark:#e6f5c8;--tx:#00463c;--h3:#00463c;--sh:0 12px 32px rgba(0,70,60,.16)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#07110e;--card:#0f1f1a;--sub:#132820;--ink:#e9f2ec;--mute:#8aa097;--line:#1b3029;--g:#003a32;--mark:#33501f;--tx:#e6f5c8;--h3:#bfe39a;--sh:0 12px 32px rgba(0,0,0,.5)}}
+html[data-k=light]{color-scheme:light!important;--bg:#eef3ec;--card:#fff;--sub:#f3f8ef;--ink:#0c1d18;--mute:#687a73;--line:#e3ebe4;--g:#00463c;--mark:#e6f5c8;--tx:#00463c;--h3:#00463c;--sh:0 12px 32px rgba(0,70,60,.16)}
+html[data-k=dark]{color-scheme:dark!important;--bg:#07110e;--card:#0f1f1a;--sub:#132820;--ink:#e9f2ec;--mute:#8aa097;--line:#1b3029;--g:#003a32;--mark:#33501f;--tx:#e6f5c8;--h3:#bfe39a;--sh:0 12px 32px rgba(0,0,0,.5)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,system-ui,Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h4,.th{font-family:"Inter Tight",Inter,-apple-system,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{position:relative;overflow:hidden;background:var(--g);color:#fff;padding:calc(env(safe-area-inset-top) + 22px) 22px 84px;border-radius:0 0 34px 34px}
+.hero>*{position:relative;max-width:560px;margin-inline:auto}
+.deco{position:absolute;inset:0;max-width:none;width:100%;height:100%;pointer-events:none}
+.top{display:flex;align-items:center;margin-bottom:46px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(230,245,200,.12)}
+.seg button{border:0;background:none;color:rgba(230,245,200,.75);font:600 13px Inter,system-ui,sans-serif;padding:0 16px;height:36px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:7px}
+.seg button::before{content:"";width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.seg button[data-t=dark]::before{background:#0f1f1a;box-shadow:inset 0 0 0 1.5px rgba(230,245,200,.5)}
+.seg button.on{background:var(--lime);color:#00463c}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tag{background:rgba(230,245,200,.14);color:var(--lime);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600}
+.hero h1{font-size:50px;line-height:1.02;font-weight:800;letter-spacing:-.035em;margin:0}
+.hero p{margin:14px 0 0;color:rgba(230,245,200,.82);font-size:15px;max-width:300px}
+.stats{display:flex;gap:22px;margin-top:26px}
+.stats b{display:block;font:800 26px/1 "Inter Tight",sans-serif;color:var(--lime)}
+.stats span{font-size:12px;color:rgba(255,255,255,.6)}
+.bar{position:sticky;top:0;z-index:9;padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;margin-top:-40px;transition:background .2s}
+.bar.stuck{background:var(--bg)}
+.box{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:6px;background:var(--card);border-radius:22px;padding:0 7px 0 18px;height:64px;box-shadow:var(--sh);transition:box-shadow .2s}
+.box:focus-within{box-shadow:var(--sh),0 0 0 2px var(--acc)}
+.box>svg{flex:none;color:var(--mute)}
+#q{flex:1;border:0;background:none;color:var(--ink);font:500 17px Inter,system-ui,sans-serif;outline:0;height:100%;padding-left:4px}
+#q::placeholder{color:var(--mute)}
+#q::-webkit-search-cancel-button{display:none}
+#clr{flex:none;width:40px;height:44px;border:0;background:none;color:var(--mute);font-size:24px;cursor:pointer;display:none}
+#clr.on{display:block}
+.go{flex:none;width:50px;height:50px;border:0;border-radius:16px;background:var(--acc);color:#fff;display:grid;place-items:center;cursor:pointer}
+.go:active{transform:scale(.95)}
+.wrap{max-width:560px;margin:0 auto;padding:8px 16px calc(env(safe-area-inset-bottom) + 48px)}
+</style>
+<header class="hero">
+<svg class="deco" viewBox="0 0 400 340" preserveAspectRatio="xMaxYMin slice" fill="none">
+<g stroke="#e6f5c8" opacity=".09"><circle cx="350" cy="40" r="60"/><circle cx="350" cy="40" r="110"/><circle cx="350" cy="40" r="160"/><circle cx="350" cy="40" r="210"/></g>
+<path d="M-20 300C90 270 170 200 230 140S330 70 372 56" stroke="#e6f5c8" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round" opacity=".55"/>
+<g transform="translate(372 56) rotate(-22)"><path d="M14 0-10-5-6 0-10 5Z" fill="#ff6f59"/><path d="M2 0-5-13H-1L6 0-1 13H-5Z" fill="#ff6f59"/></g>
+<circle cx="-20" cy="300" r="5" fill="#e6f5c8" opacity=".6"/>
+</svg>
+<div class="top"><div class="seg" role="group" aria-label="Тема"><button type="button" data-t="light">Светлая</button><button type="button" data-t="dark">Тёмная</button></div></div>
+<h1>Спроси<br>конспект</h1>
+</header>
+<div class="bar" id="bar">
+<form class="box" id="f" role="search">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<input id="q" type="search" placeholder="Задай вопрос…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Вопрос">
+<button id="clr" type="button" aria-label="Очистить">×</button>
+<button class="go" type="submit" aria-label="Искать"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+</div>
+<div class="wrap">
+
+<style>
+.lbl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:22px 4px 12px;font-weight:600}
+.lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:11px 16px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer;min-height:44px;box-shadow:0 1px 0 var(--line)}
+.chip:first-child{background:var(--g);color:var(--lime)}
+.chip:active{transform:scale(.97)}
+.toc{list-style:none;margin:0;padding:6px;background:var(--card);border-radius:26px}
+.toc li+li{border-top:1px solid var(--line)}
+.toc li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;width:100%;padding:14px;cursor:pointer;font-weight:600;font-size:15.5px;line-height:1.3;border-radius:18px}
+.toc li button::before{content:"";grid-row:span 2;width:38px;height:38px;border-radius:12px;background:radial-gradient(circle,var(--acc) 0 4px,transparent 4.5px),var(--sub)}
+.toc li button span{grid-column:2;color:var(--mute);font-size:12.5px;font-weight:500;margin-top:3px}
+.toc li button:active{background:var(--sub)}
+.toc li button:focus-visible,.chip:focus-visible,.go:focus-visible,.more summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<section id="home">
+<div class="lbl">Все темы</div>
+<ul class="toc" id="toc"></ul>
+</section>
+
+<style>
+#res{display:none;padding-top:10px}
+.hint{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:12px 4px 12px;font-weight:600}
+.hint::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.card{background:var(--card);border-radius:28px;padding:22px 20px 18px;margin-bottom:12px;animation:in .3s cubic-bezier(.2,.8,.2,1) both}
+.card:nth-of-type(2){animation-delay:.05s}.card:nth-of-type(3){animation-delay:.1s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.src{display:inline-block;background:var(--mark);color:var(--tx);font-size:12px;font-weight:600;border-radius:999px;padding:5px 11px;margin-bottom:12px}
+.card h2{font-size:24px;line-height:1.12;letter-spacing:-.025em;margin:0 0 12px;font-weight:800}
+.card h2+.src{margin-top:-2px}
+.card p{margin:0 0 12px}
+.card h3{display:flex;align-items:center;gap:8px;font:700 16px "Inter Tight",sans-serif;margin:20px 0 8px;color:var(--h3)}
+.card ul,.card ol{margin:0 0 12px;padding-left:22px}
+.card li{margin:6px 0;padding-left:2px}
+.card li::marker{color:var(--acc);font-weight:700}
+.card b{font-weight:700}
+.def{background:var(--g);color:#fff;border-radius:20px;padding:16px 18px;font-size:16.5px;line-height:1.5}
+.def b{color:var(--lime)}
+.def mark{background:rgba(230,245,200,.22);color:#fff}
+mark{background:var(--mark);color:inherit;border-radius:5px;padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.cols{display:grid;gap:10px;margin-bottom:6px}
+.col{background:var(--sub);border-radius:20px;padding:16px}
+.col h4{margin:0 0 6px;font-size:17px}
+.col .d{font-size:14px;color:var(--mute);margin:0 0 10px}
+.col ul{margin:0;padding-left:18px;font-size:14.5px}
+.steps{position:relative;display:grid;gap:14px;margin:4px 0 12px;padding-left:26px}
+.steps::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:repeating-linear-gradient(var(--line) 0 6px,transparent 6px 10px)}
+.st{position:relative;background:var(--sub);border-radius:18px;padding:14px 16px;font-size:14.5px}
+.st::before{content:"";position:absolute;left:-25px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px var(--card)}
+.st b{display:block;font:700 15px "Inter Tight",sans-serif;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px}
+.chain{display:grid;gap:6px;margin-bottom:14px;font-size:14.5px}
+.chain span{background:var(--sub);border-radius:14px;padding:11px 14px;font-weight:600}
+.chain span:last-of-type{background:var(--g);color:var(--lime)}
+.chain i{color:var(--acc);font-style:normal;text-align:center;line-height:1;font-weight:700}
+.fig{color:var(--ink);background:var(--sub);border-radius:20px;padding:14px 10px 8px;margin:0 0 14px}
+.fig svg{width:100%;height:auto;display:block}
+.more summary{list-style:none;cursor:pointer;background:var(--card);border-radius:20px;padding:17px 20px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;min-height:44px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"+";flex:none;width:28px;height:28px;border-radius:9px;background:var(--sub);display:grid;place-items:center;color:var(--acc);font-weight:700}
+.more[open] summary::after{content:"−"}
+.more[open] summary{margin-bottom:0;border-radius:20px 20px 0 0}
+.more[open] .card{border-radius:0 0 28px 28px;padding-top:4px;animation:none}
+.empty{background:var(--card);border-radius:28px;text-align:center;padding:36px 20px;color:var(--mute);margin-bottom:8px}
+.empty b{display:block;color:var(--ink);font:800 20px "Inter Tight",sans-serif;margin-bottom:6px}
+</style>
+<section id="res" aria-live="polite"></section>
+</div>
+
+<script>
+{
+/* ================= БАЗА: только из присланных слайдов ================= */
+const SRC='Слайды «Неврозы»';
+const KB=[
+{id:'nevroz',t:'Невроз',s:'слайд 1',k:'невроз определение что такое понятие neuron нерв жила психогенное заболевание',b:[
+['def','<b>Невроз</b> (гр. neuron — нерв, жила) — это обратимое нарушение нервной деятельности, вызванное психической травмой, которая отражает блокирование важных для человека потребностей.'],
+['p','Невроз — это <b>психогенное заболевание</b>, т.е. болезнь, вызванная сигнальным (информационным) значением раздражителя.'],
+['p','Невроз возникает при переживании человеком отрицательных эмоций (а именно при уменьшении вероятности удовлетворения потребностей), аффекта.']]},
+{id:'graf',t:'Зависимость продуктивности деятельности от силы отрицательных эмоций',s:'слайды 2, 4 · рисунок',k:'график рисунок кривая зависимость продуктивность деятельности сила отрицательные эмоции аффект амнезия сужение сознания неадекватность образование неврозов',b:[
+['fig',''],
+['p','По горизонтали — возрастание силы отрицательных эмоций (уменьшение вероятности удовлетворения потребностей), по вертикали — продуктивность деятельности.'],
+['ul',['Сначала с ростом отрицательных эмоций продуктивность растёт и достигает максимума.','Дальше она падает: <b>нарастание неадекватности (сужение сознания)</b>.','Зона <b>аффекта</b> — продуктивность опускается ниже исходного уровня.','В самом конце кривой — <b>образование неврозов</b> и <b>амнезия</b>.']]]},
+{id:'info',t:'Значимая (психотравмирующая) информация',s:'слайд 3',k:'значимая психотравмирующая информация психическая травма психотравма свядощ неопределенность ожидание будущее тревога',b:[
+['def','<b>Значимой (психотравмирующей)</b> является информация, влияющая на вероятность удовлетворения потребностей (достижения цели).'],
+['p','Особо значимой является информация, порождающая <b>неопределённость ситуации</b> и вызывающая необходимость принятия решения.'],
+['p','<b>А. М. Свядощ</b> указывает, что психической травмой является не то, что обращено в прошлое, а то, что угрожает будущему. Ожидание неприятного события, прогнозирование его последствий иногда может вызвать даже большую нервную напряжённость, тревогу, чем само наступившее событие.']]},
+{id:'vidy',t:'Виды психической травмы',s:'слайд 5',k:'виды психической травмы психотравма классификация вербальное речевое невербальное отказ оборудования радиосвязь авиакатастрофа аварийная посадка',b:[
+['ol',['<b>Речевое (вербальное) воздействие.</b>','<b>Психотравма невербального характера:</b>']],
+['ul',['отказ авиационного оборудования;','попадание ВС в зоны с особыми условиями полёта;','потеря радиосвязи;','вид самолёта, совершающего аварийную посадку, или потерпевшего авиакатастрофу.']]]},
+{id:'psihosom',t:'Психосоматические расстройства',s:'слайд 6',k:'психосоматические расстройства заболевания телесные проявления частота причины инфаркт гипертония язва жкт авиационные происшествия',b:[
+['def','<b>Психосоматические расстройства</b> — это телесные проявления неврозов. Частота в общемедицинской практике — <b>от 30 до 57%</b>.'],
+['h','Причины профессионально обусловленных психосоматических заболеваний'],
+['ul',['профессиональные условия труда;','несоответствие лётных способностей уровню требований, предъявляемых лётным трудом.']],
+['p','Психосоматические расстройства после авиационных происшествий: <b>инфаркт миокарда, гипертония, язвы ЖКТ</b>.']]},
+{id:'sost',t:'Невротическое состояние',s:'слайд 7',k:'невротическое состояние неадекватный психическая энергия особая ситуация полета пилот действия эффективность навыки',b:[
+['p','<b>Нахождение человека в невротическом состоянии</b> определяется тем, что человек становится неадекватным: вся психическая энергия тратится на переработку травмирующей информации и всё сознание поглощено этим процессом, работа выполняется на основе имеющихся навыков.'],
+['p','Действия пилота <b>в особой ситуации полёта</b> будут эффективными только в том случае, если возникшее усложнение воздушной обстановки знакомо, и он может справиться с этой ситуацией.']]},
+{id:'klass',t:'Классификация неврозов',s:'слайд 8',k:'классификация неврозов виды типы общие моносимптомные невроз страха навязчивых состояний депрессивный истерический астенический неврастения ипохондрический заикание тики энурез энкопрез',b:[
+['h','Общие неврозы'],
+['ul',['невроз страха;','невроз навязчивых состояний;','депрессивный невроз.']],
+['p','К этой же группе относятся неврозы <b>истерический</b>, <b>астенический (неврастения)</b>, <b>ипохондрический</b>.'],
+['h','Моносимптомные неврозы'],
+['p','Выражаются преимущественно в расстройствах той или иной системы:'],
+['ul',['невротическое заикание;','невротические тики;','невротические расстройства сна, аппетита;','энурез, энкопрез;','так называемые патологические привычные действия.']]]},
+{id:'prichiny',t:'Непосредственные причины невротических состояний и их проявления',s:'слайд 9',k:'причины возникновения невротических состояний проявления диссоциация невроз навязчивых состояний истерический невроз неврастения фобии агорафобия',b:[
+['cols',[
+['Невроз навязчивых состояний','Диссоциация между потребностями личности и невозможностью их реализации',['агорафобия','социальные фобии','обсессивно-компульсивные расстройства','простые фобии']],
+['Истерический невроз','Диссоциация между завышенными требованиями личности к окружающим и невозможностью их реализовать',['неадекватное (аффективное) поведение','выраженные вегетативные расстройства','нарушения движений','сенсорные расстройства','сексуальные отклонения']],
+['Неврастения','Диссоциация между завышенными требованиями личности к себе и невозможностью их реализовать',['вегетативные расстройства','повышенная возбудимость, утомляемость, «истощаемость»','чрезмерная раздражительность, несдержанность','снижение работоспособности','неустойчивость настроения','расстройства сна']]]]]},
+{id:'sindrom',t:'Характеристика неврастенического синдрома',s:'слайды 10–12',k:'характеристика неврастенический синдром симптомы признаки акимов виденеев одинак головные боли нарушения сна эмоционально волевые вегетативные нарушения тревога страхи обмороки давление ад',b:[
+['p','По исследованиям <b>Г. А. Акимова, В. С. Виденеева, М. М. Одинак</b>:'],
+['ol',['Развитию способствуют психотравмирующие факторы (профессиональные, бытовые, соматические заболевания).','Основные неврастенические симптомы проявляются <b>через 3–5 месяцев</b> после перенесённой психотравмы.']],
+['h','Неврастенические симптомы'],
+['ul',['головные боли с локализацией в височных областях, реже — затылочной области;','нарушения сна: трудное засыпание с частыми пробуждениями; кошмарные сновидения, связанные с сюжетами лётной деятельности; сон не приносил отдыха.']],
+['h','3. Эмоционально-волевые нарушения'],
+['ul',['немотивированная тревога;','конкретные опасения и страхи, связанные с профессиональной деятельностью;','склонность пилота к переоценке масштаба неудач;','непереносимость реальных факторов полёта;','склонность к пессимистической оценке любого дела.']],
+['h','4. Вегетативные нарушения'],
+['ul',['повышение или понижение АД;','склонность к обморочным состояниям.']],
+['h','5. Развитие невроза навязчивых состояний'],
+['ul',['фобии;','болезненно переживаемый страх, фиксация на этих переживаниях;','изменения настроения; явления эмоциональной лабильности;','тревожность;','вегетативные реакции.']]]},
+{id:'nevrastenia',t:'Неврастения: причины',s:'слайд 13',k:'неврастения причина причины вызывается длительное эмоциональное напряжение истощение нервной системы недосыпание тревога усталость',b:[
+['def','<b>Основная причина</b> — нахождение человека в длительном эмоциональном напряжении, приводящее к истощению нервной системы.'],
+['p','Вызывается <b>ситуациями</b>, связанными с преодолением личностью непосильных требований:'],
+['ul',['психические травмы (длительное пребывание в неблагоприятной семейной или служебной обстановке);','длительное недосыпание;','продолжительное состояние тревоги;','продолжительное умственное или физическое напряжение (преодоление чувства усталости).']]]},
+{id:'formy',t:'Формы неврозов: неврастения',s:'слайд 14',k:'формы неврозов неврастения слабость нервов стадии раздражительность возбудимость раздражительная слабость истощаемость апатия дисфория выжатый лимон усталость симптомы',b:[
+['p','Неврастения — «<b>слабость нервов</b>».'],
+['chain',['Раздражительность, возбудимость','Раздражительная слабость','Истощаемость, вялость, апатия, сонливость, дисфория']],
+['p','Раздражительность, злость, чувство «выжатого лимона».'],
+['ul',['постоянное ощущение усталости;','головные боли в виде сжимающего голову обруча;','мышечные боли в области поясницы;','сердцебиение;','нарушения памяти, снижение концентрации внимания;','сон поверхностный с кошмарами, не приносящий отдыха.']]]},
+{id:'profil',t:'Профилактика неврозов',s:'слайд 15',k:'профилактика неврозов предупреждение режим дня стресс питание сон закаливание иммунитет двигательная активность',b:[
+['ul',['соблюдение режима дня;','рациональное распределение своего времени и сил, избегая переутомления;','формирование умения противостоять стрессам;','двигательная активность;','сбалансированное питание;','закаливание и укрепление иммунитета;','крепкий здоровый сон и др.']]]},
+{id:'rekom',t:'Рекомендации по профилактике невротических расстройств',s:'слайды 16–18',k:'рекомендации профилактика невротических расстройств отбор режим труда отдыха физическая подготовка экипаж взаимодействие рлэ отказы тренажер особые случаи',b:[
+['ol',['<b>Качественный всесторонний медицинский и психологический отбор</b> на лётную деятельность (недопущение лиц, имеющих слабый тип высшей нервной деятельности).','<b>Профилактика</b> соматических и психосоматических заболеваний.','<b>Строгое соблюдение режима труда и отдыха</b> (строгое нормирование рабочего времени, предполётный и послеполётный отдых, своевременный выход на пенсию).','<b>Устранение стрессогенных ситуаций</b>, связанных с межличностными отношениями в семье и на производстве.','<b>Регулярные занятия физической подготовкой</b> (уравновешивает нервную систему и снимает напряжение).','<b>Соблюдение технологии взаимодействия членов экипажа.</b>','<b>Знание предусмотренных РЛЭ отказов авиационной техники и действий при них.</b> Отработка на пилотажных тренажёрах адекватных рабочих навыков в особых случаях в полёте (отказ двигателя, обледенение, пожар и т.д.).']]]},
+{id:'lech',t:'Лечение неврозов',s:'слайд 19',k:'лечение неврозов терапия психотерапия методы гипноз аутогенная тренировка психоанализ психоаналитическая разъяснительная',b:[
+['p','Большое значение при лечении неврозов имеют различные <b>методы психотерапии</b>:'],
+['ul',['<b>разъяснительная</b> — направлена как на объяснение сущности болезни, так и методов борьбы с ней;','<b>гипноз</b> — используется при навязчивых страхах, опасениях и т.п.;','<b>аутогенная тренировка</b> — полезна при обильных вегетативных проявлениях, тревоге;','<b>психоаналитическая терапия</b> — по вскрытию внутриличностных конфликтов и выявлению вытесненных в подсознание комплексов (например, при истерии, фобическом неврозе).']]]},
+{id:'samoreg',t:'Психофизиологическая саморегуляция',s:'слайд 20',k:'психофизиологическая саморегуляция этапы подготовки к полетам идеомоторная релаксоидеомоторная тренировка воображаемый полет эмпатийный полет визуализация предвидение самоконтроль репродуктивный полет самоанализ',b:[
+['steps',[
+['В период заблаговременной подготовки к полётам',['идеомоторная тренировка («воображаемый полёт»)','релаксоидеомоторная тренировка']],
+['В период предварительной подготовки к полётам',['методика «эмпатийного полёта»','методика по визуализации полётных схем','методика, повышающая уровень предвидения']],
+['В период предполётной подготовки к полётам',['в кабине воздушного судна: идеомоторная тренировка','методика, повышающая уровень предвидения','отчёт-самоанализ своих действий и всего полёта']],
+['В полёте',['методика «самоконтроль-саморегуляция»']],
+['После выполнения полёта',['мысленно повторяется полётное задание','выявляются ошибки и намечаются меры по их устранению в дальнейших полётах','воображаемый полёт в идеальном варианте (репродуктивный полёт)']]]]]}
+];
+const EXAMPLES=['Что такое невроз','Виды психотравмы','Причины неврастении','Симптомы неврастении','Как лечить неврозы','Саморегуляция в полёте'];
+
+/* ================= СТЕММЕР (русский Snowball) ================= */
+const V='аеиоуыэюя';
+const mk=a=>a.split(' ').sort((x,y)=>y.length-x.length);
+const PG1=mk('в вши вшись'),PG2=mk('ив ивши ившись ыв ывши ывшись');
+const ADJ=mk('ее ие ые ое ими ыми ей ий ый ой ем им ым ом его ого ему ому их ых ую юю ая яя ою ею');
+const PA1=mk('ем нн вш ющ щ'),PA2=mk('ивш ывш ующ');
+const VB1=mk('ла на ете йте ли й л ем н ло но ет ют ны ть ешь нно');
+const VB2=mk('ила ыла ена ейте уйте ите или ыли ей уй ил ыл им ым ен ило ыло ено ят ует уют ит ыт ены ить ыть ишь ую ю');
+const NN=mk('а ев ов ие ье е иями ями ами еи ии и ией ей ой ий й иям ям ием ем ам ом о у ах иях ях ы ь ию ью ю ия ья я');
+function cut(s,g1,g2){let best=null;
+ for(const e of g1||[])if(s.endsWith(e)&&'ая'.includes(s[s.length-e.length-1]||'-')){best=e;break}
+ for(const e of g2||[])if(s.endsWith(e)){if(!best||e.length>best.length)best=e;break}
+ return best?s.slice(0,-best.length):null}
+const memo=new Map();
+function stem(w){
+ if(memo.has(w))return memo.get(w);
+ let i=0;while(i<w.length&&!V.includes(w[i]))i++;
+ if(i>=w.length-1){memo.set(w,w);return w}
+ const pre=w.slice(0,i+1);let rv=w.slice(i+1);
+ const r1=reg(w,0),r2=reg(w,r1);
+ let r=cut(rv,PG1,PG2);
+ if(r!==null)rv=r;else{
+  r=cut(rv,null,['ся','сь']);if(r!==null)rv=r;
+  r=cut(rv,null,ADJ);
+  if(r!==null){const p=cut(r,PA1,PA2);rv=p!==null?p:r}
+  else{r=cut(rv,VB1,VB2);if(r!==null)rv=r;else{r=cut(rv,null,NN);if(r!==null)rv=r}}}
+ if(rv.endsWith('и'))rv=rv.slice(0,-1);
+ for(const d of['ость','ост'])if(rv.endsWith(d)&&pre.length+rv.length-d.length>=r2){rv=rv.slice(0,-d.length);break}
+ if(rv.endsWith('нн'))rv=rv.slice(0,-1);
+ else{let s=cut(rv,null,['ейше','ейш']);if(s!==null){rv=s;if(rv.endsWith('нн'))rv=rv.slice(0,-1)}else if(rv.endsWith('ь'))rv=rv.slice(0,-1)}
+ const out=pre+rv;memo.set(w,out);return out}
+function reg(w,from){for(let i=from+1;i<w.length;i++)if(!V.includes(w[i])&&V.includes(w[i-1]))return i+1;return w.length}
+
+/* ================= ПОИСК ================= */
+const STOP=new Set('что такое это как какие какой какая каковы каков назови назовите перечисли перечислите расскажи расскажите объясни скажи дай о об про в во на и или при для по с со к ко у из от до же ли а но не чем чего его их ее её мне есть быть является являются где когда зачем почему кто тот этот эти бывает бывают нужно надо можно ли чтобы которые который мой моя'.split(' '));
+const norm=s=>s.toLowerCase().replace(/ё/g,'е');
+const words=s=>norm(s.replace(/<[^>]+>/g,' ')).match(/[а-яa-z0-9]+/g)||[];
+function flat(b){const o=[];(function go(x){if(typeof x==='string')o.push(x);else if(Array.isArray(x))x.forEach(go)})(b);return o.join(' ')}
+const DOCS=KB.map(d=>{const tf=new Map();const add=(txt,w)=>{for(const x of words(txt)){if(x.length<2)continue;const s=stem(x);tf.set(s,(tf.get(s)||0)+w)}};
+ add(d.t,4);add(d.k,2.2);add(flat(d.b),1);
+ const ts=[...new Set(words(d.t).filter(x=>x.length>1&&!STOP.has(x)).map(stem))];return{d,tf,ts}});
+const DF=new Map();for(const{tf}of DOCS)for(const s of tf.keys())DF.set(s,(DF.get(s)||0)+1);
+const VOCAB=[...DF.keys()],N=DOCS.length;
+const idf=s=>Math.log(1+(N-(DF.get(s)||0)+.5)/((DF.get(s)||0)+.5));
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;
+ let p=[...Array(b.length+1).keys()],pp=null;
+ for(let i=1;i<=a.length;i++){const c=[i];let mn=i;
+  for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+   if(pp&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,pp[j-2]+1);c[j]=v;if(v<mn)mn=v}
+  if(mn>max)return max+1;pp=p;p=c}return p[b.length]}
+function cp(a,b){let i=0;while(i<a.length&&a[i]===b[i])i++;return i}
+function expand(q){const s=stem(q),m=new Map();
+ if(DF.has(s))m.set(s,1);
+ for(const v of VOCAB){if(v===s)continue;
+  if((s.length>=4||(s.length===3&&v.length-s.length<=3))&&v.startsWith(s))m.set(v,Math.max(m.get(v)||0,.85));
+  else if(v.length>=4&&s.startsWith(v)&&s.length-v.length<=3)m.set(v,Math.max(m.get(v)||0,.75));
+  else if(s.length>=6&&v.length>=6&&cp(s,v)>=Math.max(6,Math.ceil(Math.min(s.length,v.length)*.75)))m.set(v,Math.max(m.get(v)||0,.65));
+  else if(s.length>=4){const mx=s.length>=7?2:1,d=lev(s,v,mx);if(d<=mx)m.set(v,Math.max(m.get(v)||0,d===1?.7:.5))}}
+ return m}
+function search(q){
+ const qs=[...new Set(words(q))].filter(w=>!STOP.has(w)&&w.length>1);
+ if(!qs.length)return{hits:[],hl:new Set()};
+ const ex=qs.map(expand),hl=new Set();
+ const all=new Set();ex.forEach(m=>{for(const v of m.keys())all.add(v)});
+ const hits=DOCS.map(({d,tf,ts})=>{let sc=0,cov=0;
+  ex.forEach(m=>{let best=0;for(const[v,f]of m){const t=tf.get(v);if(t){const x=f*idf(v)*(t/(t+1.2))*2.2;if(x>best)best=x}}if(best>0){sc+=best;cov++}});
+  const tc=ts.filter(x=>all.has(x)).length/ts.length;
+  return{d,sc:sc*Math.pow(cov/ex.length,1.6)*(1+tc*2),cov}}).filter(h=>h.sc>0).sort((a,b)=>b.sc-a.sc);
+ ex.forEach(m=>{for(const v of m.keys())hl.add(v)});
+ const top=hits[0]?.sc||0;
+ return{hits:hits.filter(h=>h.sc>=top*.22).slice(0,6),hl,top}}
+
+/* ================= ВЫВОД ================= */
+function mark(html,hl){if(!hl||!hl.size)return html;
+ return html.split(/(<[^>]+>)/).map(p=>p[0]==='<'?p:p.replace(/[А-Яа-яЁёA-Za-z0-9]+/g,w=>{const lw=norm(w);return lw.length>1&&!STOP.has(lw)&&hl.has(stem(lw))?'<mark>'+w+'</mark>':w})).join('')}
+const FIG=`<div class="fig"><svg viewBox="0 0 340 210" fill="none" stroke="currentColor" font-family="Inter,system-ui,sans-serif">
+<path d="M40 14V180H330" stroke-width="1.5"/><path d="M36 22l4-8 4 8M322 176l8 4-8 4" stroke-width="1.5"/>
+<path d="M40 140C80 40 120 30 150 30S230 60 285 180" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>
+<path d="M150 30V180M40 140H330" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>
+<g fill="currentColor" stroke="none" font-size="10.5"><text x="150" y="165" text-anchor="middle" font-style="italic">Аффект</text>
+<text x="232" y="22" font-style="italic">Нарастание</text><text x="222" y="35" font-style="italic">неадекватности</text><text x="215" y="48" font-style="italic">(сужение сознания)</text>
+<text x="290" y="150">• Образование</text><text x="298" y="162">неврозов</text><text x="290" y="176">• Амнезия</text>
+<text x="185" y="198" text-anchor="middle" font-size="9.5" font-weight="700">ВОЗРАСТАНИЕ СИЛЫ ОТРИЦАТЕЛЬНЫХ ЭМОЦИЙ</text>
+<text transform="translate(28 100) rotate(-90)" text-anchor="middle" font-size="9.5" font-weight="700">ПРОДУКТИВНОСТЬ</text></g></svg></div>`;
+function blocks(b,hl){return b.map(([k,v])=>{const M=x=>mark(x,hl);
+ if(k==='p')return`<p>${M(v)}</p>`;if(k==='def')return`<p class="def">${M(v)}</p>`;if(k==='h')return`<h3>${M(v)}</h3>`;
+ if(k==='ul'||k==='ol')return`<${k}>${v.map(x=>`<li>${M(x)}</li>`).join('')}</${k}>`;
+ if(k==='fig')return FIG;
+ if(k==='chain')return`<div class="chain">${v.map(x=>`<span>${M(x)}</span>`).join('<i>→</i>')}</div>`;
+ if(k==='cols')return`<div class="cols">${v.map(([h,d,l])=>`<div class="col"><h4>${M(h)}</h4><p class="d">${M(d)}</p><ul>${l.map(x=>`<li>${M(x)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+ if(k==='steps')return`<div class="steps">${v.map(([h,l])=>`<div class="st"><b>${M(h)}</b><ul>${l.map(x=>`<li>${M(x)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+ return''}).join('')}
+const card=(d,hl,head=true)=>`<article class="card">${head?`<h2>${mark(d.t,hl)}</h2><div class="src">${SRC} · ${d.s}</div>`:`<div class="src">${SRC} · ${d.s}</div>`}${blocks(d.b,hl)}</article>`;
+
+const $=id=>document.getElementById(id),q=$('q'),res=$('res'),home=$('home'),clr=$('clr');
+const R=document.documentElement,seg=[...document.querySelectorAll('.seg button')];
+function setT(t){R.dataset.k=t;seg.forEach(b=>b.classList.toggle('on',b.dataset.t===t));try{localStorage.setItem('kt',t)}catch(e){}}
+let t0=null;try{t0=localStorage.getItem('kt')}catch(e){}
+setT(t0||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+seg.forEach(b=>b.addEventListener('click',()=>setT(b.dataset.t)));
+const bar=$('bar'),toTop=()=>window.scrollTo({top:document.querySelector('.hero').offsetHeight-40,behavior:'smooth'});
+q.addEventListener('focus',()=>setTimeout(toTop,60));addEventListener('scroll',()=>bar.classList.toggle('stuck',bar.getBoundingClientRect().top<=0.5),{passive:true});
+$('toc').innerHTML=KB.map(d=>`<li><button type="button" data-id="${d.id}">${d.t}<span>${d.s}</span></button></li>`).join('');
+
+function show(html){home.style.display='none';res.style.display='block';res.innerHTML=html}
+function reset(){res.style.display='none';res.innerHTML='';home.style.display='block'}
+function run(){const v=q.value.trim();clr.classList.toggle('on',!!v);
+ if(!v)return reset();
+ const{hits,hl,top}=search(v);
+ if(!hits.length)return show(`<div class="empty"><b>В конспекте этого нет</b>Попробуй другими словами или выбери тему ниже.</div>${$('toc').outerHTML.replace('id="toc"','')}`);
+ const main=hits.filter((h,i)=>i===0||h.sc>=top*.71).slice(0,3),rest=hits.slice(main.length);
+ let h=`<div class="hint">${main.length>1?'Ответ собран из '+main.length+' тем':'Ответ из конспекта'}</div>`+main.map(x=>card(x.d,hl)).join('');
+ if(rest.length)h+=`<div class="hint" style="margin-top:22px">Ещё по теме</div>`+rest.map(x=>`<details class="more"><summary>${x.d.t}</summary>${card(x.d,hl,false)}</details>`).join('');
+ show(h)}
+let tm;q.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,110)});
+$('f').addEventListener('submit',e=>{e.preventDefault();q.blur();run()});
+clr.addEventListener('click',()=>{q.value='';run();q.focus()});
+document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){q.value=c.textContent;run();toTop()}
+ const t=e.target.closest('[data-id]');if(t){const d=KB.find(x=>x.id===t.dataset.id);q.value=d.t;clr.classList.add('on');show(card(d,null));toTop()}});
+}
+</script>
+<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
+</body>
+</html>
